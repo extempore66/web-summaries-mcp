@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>YouTube Transcript</title>
+  <style>
+    :root {
+      --bg-0: #12141a;
+      --bg-1: #1a1d25;
+      --bg-2: #20242e;
+      --bg-3: #272c38;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-primary: #eef0f4;
+      --text-secondary: #9aa0ac;
+      --text-tertiary: #6b7280;
+      --accent: #818cf8;
+      --accent-hover: #6d78f0;
+      --accent-text: #f2f3ff;
+      --error: #f87171;
+      --error-bg: rgba(248, 113, 113, 0.08);
+      --radius-sm: 8px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      margin: 0;
+      padding: 48px 16px;
+      min-height: 100vh;
+      color: var(--text-primary);
+      background:
+        radial-gradient(1200px 600px at 15% -10%, rgba(129, 140, 248, 0.08), transparent 60%),
+        radial-gradient(900px 500px at 100% 0%, rgba(129, 140, 248, 0.05), transparent 55%),
+        var(--bg-0);
+    }
+
+    .page {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-top-color: var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.04),
+        0 24px 48px -20px rgba(0, 0, 0, 0.6),
+        0 8px 20px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    h2 {
+      margin: 0 0 24px;
+      font-size: 1.4rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    h3 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    input::placeholder { color: var(--text-tertiary); }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.18);
+    }
+
+    #top_k { width: 68px; flex: none; text-align: center; }
+
+    button {
+      padding: 10px 20px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      font-family: inherit;
+      color: var(--accent-text);
+      background: linear-gradient(180deg, var(--accent), var(--accent-hover));
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 2px 6px -1px rgba(0, 0, 0, 0.4);
+      transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+    }
+
+    button:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 4px 12px -2px rgba(0, 0, 0, 0.5);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    #status, #search-status {
+      margin-top: 12px;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+    }
+
+    #error {
+      margin-top: 12px;
+      padding: 10px 12px;
+      color: var(--error);
+      background: var(--error-bg);
+      border: 1px solid rgba(248, 113, 113, 0.25);
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    #output, #search-output {
+      margin-top: 16px;
+      white-space: pre-wrap;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      max-height: 250px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    #search-output { max-height: 500px; }
+
+    #search-section { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="card">
+      <h2>YouTube Transcript Semantic Search</h2>
+
+      <div class="row">
+        <input id="url" type="text" placeholder="https://www.youtube.com/watch?v=..." value="https://www.youtube.com/watch?v=EIUJA09l-ug" />
+        <button onclick="run()">Get Transcript</button>
+      </div>
+      <div id="status"></div>
+      <div id="error"></div>
+      <pre id="output"></pre>
+
+      <div id="search-section" style="display:none;">
+        <h3>Search this transcript</h3>
+        <div class="row">
+          <input id="query" type="text" placeholder="What does the video say about..." style="flex:1;" onkeydown="if(event.key==='Enter') search()" />
+          <input id="top_k" type="number" value="5" min="1" max="20" title="Number of results" />
+          <button onclick="search()">Search</button>
+        </div>
+        <div id="search-status"></div>
+        <pre id="search-output"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    //const SERVER = 'http://localhost:3000/mcp';
+    const SERVER = '/mcp';
+
+    let currentSessionId = null;
+    let currentVideoId = null;
+
+    function extractVideoId(url) {
+      const match = url.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+      return match ? match[1] : null;
+    }
+
+    function setStatus(msg) { document.getElementById('status').textContent = msg; }
+    function showError(msg) {
+      const el = document.getElementById('error');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+    function clearError() {
+      const el = document.getElementById('error');
+      el.textContent = '';
+      el.style.display = 'none';
+    }
+
+    async function postMcp(body, sessionId) {
+      const headers = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json, text/event-stream',
+      };
+      if (sessionId) headers['mcp-session-id'] = sessionId;
+      return fetch(SERVER, { method: 'POST', headers, body: JSON.stringify(body) });
+    }
+
+    async function readSseResult(response) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split('\n');
+        buf = lines.pop();
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            //console.log(`line: ${JSON.stringify(line)}`)
+            const msg = JSON.parse(line.slice(6));
+            if (msg.result) return msg.result;
+            if (msg.error) throw new Error(msg.error.message);
+          }
+        }
+      }
+      throw new Error('Stream ended without a result');
+    }
+
+    async function search() {
+      const query = document.getElementById('query').value.trim();
+      if (!query || !currentSessionId || !currentVideoId) return;
+      const topK = parseInt(document.getElementById('top_k').value, 10) || 5;
+      const out = document.getElementById('search-output');
+      out.style.display = 'none';
+      document.getElementById('search-status').textContent = 'Searching...';
+      try {
+        const res = await postMcp({
+          jsonrpc: '2.0', id: Date.now(), method: 'tools/call',
+          params: { name: 'search_transcript', arguments: { video_id: currentVideoId, query, top_k: topK } },
+        }, currentSessionId);
+        const result = await readSseResult(res);
+        const text = result?.content?.[0]?.text;
+        if (!text) throw new Error('No results returned.');
+        document.getElementById('search-status').textContent = `Top ${topK} results:`;
+        out.textContent = text;
+        out.style.display = 'block';
+      } catch (err) {
+        document.getElementById('search-status').textContent = `Error: ${err.message}`;
+      }
+    }
+
+    async function run() {
+      clearError();
+      document.getElementById('output').style.display = 'none';
+      document.getElementById('output').textContent = '';
+
+      const rawUrl = document.getElementById('url').value.trim();
+      const videoId = extractVideoId(rawUrl);
+      if (!videoId) { showError('Could not extract a video ID from that URL.'); return; }
+
+      try {
+        // 1. Initialize
+        setStatus('Initializing session...');
+        const initRes = await postMcp({
+          jsonrpc: '2.0', id: 1, method: 'initialize',
+          params: {
+            protocolVersion: '2025-03-26',
+            clientInfo: { name: 'html-client', version: '1.0' },
+            capabilities: {},
+          },
+        });
+
+        const sessionId = initRes.headers.get('mcp-session-id');
+
+        await readSseResult(initRes);
+
+        // 2. Send initialized notification
+        setStatus('Sending initialized notification...');
+        await postMcp({ jsonrpc: '2.0', method: 'notifications/initialized' }, sessionId);
+
+        // 3. Call get_transcript
+        setStatus('Fetching transcript...');
+        const callRes = await postMcp({
+          jsonrpc: '2.0', id: 2, method: 'tools/call',
+          params: { name: 'get_transcript', arguments: { video_id: videoId } },
+        }, sessionId);
+
+        const result = await readSseResult(callRes);
+
+        const text = result?.content?.[0]?.text;
+        if (!text) throw new Error('No transcript returned.');
+
+        setStatus(`Done — video ID: ${videoId}`);
+        const out = document.getElementById('output');
+        out.textContent = text;
+        out.style.display = 'block';
+
+        currentSessionId = sessionId;
+        currentVideoId = videoId;
+        document.getElementById('search-section').style.display = 'block';
+        document.getElementById('query').value = '';
+        document.getElementById('search-output').style.display = 'none';
+        document.getElementById('search-status').textContent = '';
+
+      } catch (err) {
+        setStatus('');
+        showError(err.message);
+      }
+    }
+  </script>
+</body>
+</html>
